@@ -220,6 +220,9 @@ python3Packages.buildPythonApplication (finalAttrs: {
     "test_trace_export_swaps_each_batch_and_keeps_tenant_headers"
   ]
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
+    # The stdio MCP server closes before the client receives the initialization response.
+    "test_a_stdio_server_is_told_vibe_is_the_client"
+
     # The killed shell's stdout does not close in time (TimeoutError)
     "test_killing_a_shell_right_after_its_first_output_kills_its_next_command"
 
