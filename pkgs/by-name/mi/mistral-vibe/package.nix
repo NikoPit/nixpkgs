@@ -30,14 +30,19 @@ python3Packages.buildPythonApplication (finalAttrs: {
     ./tolerate-unavailable-nice.patch
   ];
 
-  postPatch =
+  postPatch = ''
     # The e2e tests expect the `vibe` executables to sit next to the Python interpreter
-    ''
-      substituteInPlace tests/e2e/common.py \
-        --replace-fail \
-          'Path(sys.executable).with_name(' \
-          "Path('$out/bin/vibe').with_name("
-    '';
+    substituteInPlace tests/e2e/common.py \
+      --replace-fail \
+        'Path(sys.executable).with_name(' \
+        "Path('$out/bin/vibe').with_name("
+
+    # The MCP client sanitizes the server environment, dropping the Nix test dependencies.
+    substituteInPlace tests/tools/test_mcp.py \
+      --replace-fail \
+        'build_stdio_params([sys.executable, str(script)])' \
+        'build_stdio_params([sys.executable, str(script)], env={"PYTHONPATH": ":".join(sys.path)})'
+  '';
 
   # The Unified Harness native extension (`mistralai_vibe_local_harness._native`)
   cargoRoot = "harness/core";
@@ -218,11 +223,11 @@ python3Packages.buildPythonApplication (finalAttrs: {
     # TypeError: OTLPSpanExporter.__init__() got an unexpected keyword argument '_transport'
     # (requires opentelemetry-exporter-otlp-proto-http>=1.45.0)
     "test_trace_export_swaps_each_batch_and_keeps_tenant_headers"
+
+    # Both Sentry's asyncio integration and the ACP handler capture the same exception.
+    "test_acp_session_counts_a_failed_request"
   ]
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
-    # The stdio MCP server closes before the client receives the initialization response.
-    "test_a_stdio_server_is_told_vibe_is_the_client"
-
     # The killed shell's stdout does not close in time (TimeoutError)
     "test_killing_a_shell_right_after_its_first_output_kills_its_next_command"
 
